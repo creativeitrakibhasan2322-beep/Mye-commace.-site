@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>USM-Shopping.com</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#f4f4f4;}
+header{background:#222;color:#fff;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+.logo{font-size:22px;font-weight:bold;}
+nav ul{list-style:none;display:flex;gap:25px;margin:0;padding:0;align-items:center;}
+nav a{color:white;text-decoration:none;font-size:17px;cursor:pointer;}
+.search-box{display:flex;flex:1;max-width:350px;margin-left:20px;}
+.search-box input{flex:1;padding:8px;border-radius:6px;border:1px solid #aaa;}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:12px;}
+.product{background:white;border-radius:6px;padding:10px;text-align:center;box-shadow:0 2px 4px #0002;cursor:pointer;}
+.product img{width:100%;height:140px;object-fit:cover;border-radius:6px;}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#0007;justify-content:center;align-items:center;padding:20px;z-index:2000;}
+.popup-box{background:white;width:95%;max-width:500px;border-radius:10px;padding:20px;box-shadow:0 0 10px #0009;}
+.popup-box img{width:100%;height:250px;object-fit:cover;border-radius:10px;}
+.modal-buttons{margin-top:20px;display:flex;gap:15px;}
+.modal-buttons button{flex:1;padding:12px;border:none;border-radius:8px;font-size:16px;cursor:pointer;}
+.order-btn{background:#0a7d25;color:white;}
+.cancel-btn{background:#c00000;color:white;}
+footer{background:#111;color:white;padding:40px 20px;margin-top:30px;}
+.footer-section{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;}
+.ceo-card{background:#222;padding:20px;border-radius:8px;box-shadow:0 0 6px #0005;}
+.ceo-card img{padding:43px;width:50%;border-radius:59px;height:160px;object-fit:cover;}
+</style>
+</head>
+<body>
+<header>
+<div class='logo'>USM-Shop</div>
+<div class='search-box'><input id='search' placeholder='Search...' oninput='searchProducts()'></div>
+<nav>
+<ul>
+<li><a>Home</a></li>
+<li><a>Products</a></li>
+<li><a onclick='openLogin()'>User Login</a></li>
+<li><a onclick='openSignup()'>Create Account</a></li>
+</ul>
+</nav>
+</header>
+
+<div id='productList' class='products'></div>
+
+<div id='popup' class='modal'>
+<div class='popup-box'>
+<span onclick='closePopup()' style='float:right;font-size:25px;cursor:pointer;'>&times;</span>
+<img id='popupImg' style="cursor:grab;" onmousedown="startDrag(event)" onmousemove="dragImage(event)" onmouseup="stopDrag()" onmouseleave="stopDrag()">
+<h2 id='popupName'></h2>
+<p id='popupDesc' style='font-size:14px;line-height:1.6;color:#444;'></p>
+<div class='modal-buttons'>
+<button class='order-btn' onclick='openOrderPopup()'>Order Now</button>
+<button class='cancel-btn' onclick='closePopup()'>Cancel Order</button>
+</div></div></div>
+
+<!-- NEW ORDER POPUP -->
+<div id='orderPopup' class='modal'>
+  <div class='popup-box' style='max-width:600px;'>
+    <span onclick='closeOrderPopup()' style='float:right;font-size:28px;cursor:pointer;'>&times;</span>
+    <h2 style='margin-top:0;'>Complete Your Order</h2>
+
+    <h3>Delivery Location</h3>
+    <iframe id='mapFrame' width='100%' height='250' style='border:0;border-radius:10px;' allowfullscreen loading='lazy'
+    src='https://www.google.com/maps/embed/v1/place?key=YOUR_API_KEY&q=Saudi+Arabia'></iframe>
+
+    <input id='userAddress' placeholder='Enter full delivery address' style='width:100%;padding:10px;margin:10px 0;border:1px solid #aaa;border-radius:6px;'>
+
+    <h3>Payment Method</h3>
+    <select id='payMethod' style='width:100%;padding:10px;border-radius:6px;border:1px solid #aaa;' onchange='toggleCardBox()'>
+      <option value='cash'>Cash on Delivery</option>
+      <option value='card'>Debit / Credit Card</option>
+    </select>
+
+    <div id='cardBox' style='display:none;margin-top:15px;'>
+      <input id='cardNumber' placeholder='Card Number' style='width:100%;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:6px;'>
+      <input id='cardName' placeholder='Card Holder Name' style='width:100%;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:6px;'>
+      <div style='display:flex;gap:10px;'>
+        <input id='cardExpiry' placeholder='MM/YY' style='flex:1;padding:10px;border:1px solid #aaa;border-radius:6px;'>
+        <input id='cardCvv' placeholder='CVV' style='flex:1;padding:10px;border:1px solid #aaa;border-radius:6px;'>
+      </div>
+    </div>
+
+    <button onclick='confirmOrder()' style='width:100%;margin-top:20px;padding:14px;background:#0a7d25;color:white;border:none;border-radius:10px;font-size:18px;font-weight:bold;'>Confirm Order</button>
+  </div>
+</div>
+
+<div id="loginModal" class="modal">
+<div class='popup-box'>
+<span onclick="closeLogin()" style="float:right;font-size:25px;cursor:pointer;">&times;</span>
+<h2 id='loginTitle'>User Login Panel</h2>
+<input id="loginEmail" placeholder="Enter Your Email" style="width:100%;padding:10px;margin:8px 0;border:1px solid #aaa;border-radius:6px;">
+<input id="loginPass" placeholder="Enter Password" type="password" style="width:100%;padding:10px;margin:8px 0;border:1px solid #aaa;border-radius:6px;">
+<button onclick="doLogin()" class="order-btn" style="width:100%;margin-top:10px;">Login</button>
+</div>
+</div>
+
+<div id="signupModal" class="modal">
+<div class='popup-box'>
+<span onclick="closeSignup()" style="float:right;font-size:25px;cursor:pointer;">&times;</span>
+<h2 id='signupTitle'>Register New User</h2>
+<input id="signName" placeholder="Full Name" style="width:100%;padding:10px;margin:8px 0;border:1px solid #aaa;border-radius:6px;">
+<input id="signEmail" placeholder="Email Address" style="width:100%;padding:10px;margin:8px 0;border:1px solid #aaa;border-radius:6px;">
+<input id="signPass" placeholder="Create Password" type="password" style="width:100%;padding:10px;margin:8px 0;border:1px solid #aaa;border-radius:6px;">
+<button onclick="doSignup()" class="order-btn" style="width:100%;margin-top:10px;">Create Account</button>
+</div>
+</div>
+
+<footer>
+<h2 style='text-align:center;margin-bottom:25px;'>Our Leadership Team</h2>
+<div class='footer-section'>
+<div class='ceo-card'><img src='images/rakib.jpg'><h3>CEO — Rakib Hasan</h3><p>Founder & strategic leader of USM.</p></div>
+<div class='ceo-card'><img src='images/rakib.jpg'><h3>CEO — Rakib Hasan</h3><p>Manages design & smooth user experience.</p></div>
+<div class='ceo-card'><img src='images/rakib.jpg'><h3>CEO — Rakib Hasan</h3><p>Handles backend technology.</p></div>
+</div>
+<p style='text-align:center;margin-top:30px;font-size:14px;opacity:0.7;'>© 2025 USM — All rights reserved.</p>
+</footer>
+
+<script>
+let products=[];
+for(let i=1;i<=30;i++){
+products.push({id:i,name:'Product '+i,price:10,img:'images/'+i+'.jpg',desc:`This product is designed with premium materials for long-term performance.
+It offers high comfort and modern usability.
+Perfect for regular daily use and durable enough for long life.
+A great choice for customers who want quality.`});}
+
+function renderProducts(){
+let box=document.getElementById('productList');
+box.innerHTML='';
+products.forEach(p=>{
+box.innerHTML+=`<div class='product' onclick='openPopup(${p.id})'>
+<img src='${p.img}' onerror="this.src='https://via.placeholder.com/150'">
+<h4>${p.name}</h4>
+<p>${p.price} SAR</p>
+</div>`;});}
+renderProducts();
+
+function searchProducts(){
+let t=document.getElementById('search').value.toLowerCase();
+let match=products.filter(p=>p.name.toLowerCase().includes(t));
+let other=products.filter(p=>!p.name.toLowerCase().includes(t));
+let ordered=[...match,...other];
+let box=document.getElementById('productList');
+box.innerHTML='';
+ordered.forEach(p=>{
+let show=p.name.toLowerCase().includes(t)||t==='';
+box.innerHTML+=`<div class='product' onclick='openPopup(${p.id})' style='display:${show?'block':'none'}'>
+<img src='${p.img}' onerror="this.src='https://via.placeholder.com/150'">
+<h4>${p.name}</h4>
+<p>${p.price} SAR</p>
+</div>`;});}
+
+function openPopup(id){
+let p=products.find(x=>x.id===id);
+document.getElementById('popupImg').src=p.img;
+document.getElementById('popupName').innerText=p.name;
+document.getElementById('popupDesc').innerText=p.desc;
+document.getElementById('popup').style.display='flex';}
+
+function closePopup(){document.getElementById('popup').style.display='none';}
+function openLogin(){document.getElementById('loginModal').style.display='flex';}
+function closeLogin(){document.getElementById('loginModal').style.display='none';}
+function openSignup(){document.getElementById('signupModal').style.display='flex';}
+function closeSignup(){document.getElementById('signupModal').style.display='none';}
+
+function openOrderPopup(){document.getElementById('orderPopup').style.display='flex';}
+function closeOrderPopup(){document.getElementById('orderPopup').style.display='none';}
+function toggleCardBox(){let m=document.getElementById('payMethod').value;document.getElementById('cardBox').style.display=m==='card'?'block':'none';}
+function confirmOrder(){alert('Order Confirmed Successfully!');closeOrderPopup();closePopup();}
+
+// --- Image Drag Movement ---
+let isDragging=false, startX=0, startY=0;
+function startDrag(e){isDragging=true;startX=e.clientX;startY=e.clientY;}
+function dragImage(e){
+ if(!isDragging) return;
+ let img=document.getElementById('popupImg');
+ img.style.position='relative';
+ img.style.left=(e.clientX-startX)+'px';
+ img.style.top=(e.clientY-startY)+'px';
+}
+function stopDrag(){isDragging=false;}
+
+// --- ORDER SUCCESS POPUP ---
+function confirmOrder(){
+  closeOrderPopup();
+  closePopup();
+  document.getElementById('successPopup').style.display='flex';
+  setTimeout(()=>{
+    document.getElementById('successPopup').style.display='none';
+  },2000);
+}
+</script>
+<!-- SUCCESS POPUP -->
+<div id='successPopup' class='modal' style='display:none;'>
+  <div class='popup-box' style='text-align:center;padding:40px;'>
+    <h2 style='color:#0a7d25;font-size:28px;'>✔ Order Successful!</h2>
+    <p>Your order has been confirmed.</p>
+  </div>
+</div>
+</body>
+</html>
